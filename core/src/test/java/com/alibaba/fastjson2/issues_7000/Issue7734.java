@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -283,6 +284,18 @@ public class Issue7734 {
         public Double d = 1.5;
         public float f = 2.5F;
         public Float optional;
+    }
+
+    @ParameterizedTest
+    @ValueSource(floats = {0F, -0F, 0.01F, -0.5F, 17495.12F, 1152855.25F, -1152855.75F, 1.234567F,
+            9999999F, 10000000F, Float.MIN_VALUE, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
+    public void jsonbFloatStringsMatchJdk(float value) {
+        Plain bean = new Plain();
+        bean.f = value;
+        bean.optional = value;
+        String text = Float.toString(value);
+        assertArrayEquals(JSONB.toBytes(new Object[]{"1.5", text, text}),
+                JSONB.toBytes(bean, BeanToArray, WriteNonStringValueAsString));
     }
 
     @Test

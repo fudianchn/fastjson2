@@ -2298,6 +2298,31 @@ public interface JSONB {
         }
 
         /**
+         * Writes the {@link Float#toString(float)} representation as a JSONB string.
+         *
+         * @param bytes the destination buffer
+         * @param off the starting offset
+         * @param value the float to write
+         * @return the offset after the string
+         */
+        static int writeFloatString(byte[] bytes, int off, float value) {
+            float magnitude = Math.abs(value);
+            boolean plainDecimal = magnitude >= 0.01F && magnitude < 10_000_000F;
+            double tenths = Math.rint(value * 10D);
+            double hundredths = Math.rint(value * 100D);
+            int end;
+            if (plainDecimal && (float) (tenths * 0.1D) == value) {
+                end = IOUtils.writeDecimal(bytes, off + 1, (int) tenths, 1);
+            } else if (plainDecimal && (float) (hundredths * 0.01D) == value) {
+                end = IOUtils.writeDecimal(bytes, off + 1, (int) hundredths, 2);
+            } else {
+                return writeString(bytes, off, Float.toString(value));
+            }
+            bytes[off] = (byte) (BC_STR_ASCII_FIX_MIN + end - off - 1);
+            return end;
+        }
+
+        /**
          * Writes a Double value to a byte array
          *
          * @param bytes the byte array to write to

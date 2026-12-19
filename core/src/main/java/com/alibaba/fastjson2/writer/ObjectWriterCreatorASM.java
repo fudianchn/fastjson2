@@ -1312,15 +1312,20 @@ public class ObjectWriterCreatorASM extends ObjectWriterCreator {
         if (!writeFieldName && isFloatingPoint(fieldWriter)) {
             Label numeric = new Label();
             mwc.genIsEnabled(WriteNonStringValueAsString.mask, numeric);
+            boolean isFloat = fieldWriter instanceof FieldWriterFloat;
             if (fieldClass.isPrimitive()) {
                 endFieldValue_ = new Label();
-                mw.invokestatic("java/lang/String", "valueOf", "(" + desc(fieldClass) + ")Ljava/lang/String;");
             } else {
                 mw.dup();
                 mw.ifnull(numeric);
-                mw.invokevirtual(TYPE_OBJECT, "toString", "()Ljava/lang/String;");
+                mw.invokevirtual("java/lang/Number", isFloat ? "floatValue" : "doubleValue", isFloat ? "()F" : "()D");
             }
-            mw.invokestatic(TYPE_JSONB_IO, "writeString", "([BILjava/lang/String;)I", true);
+            if (isFloat) {
+                mw.invokestatic(TYPE_JSONB_IO, "writeFloatString", "([BIF)I", true);
+            } else {
+                mw.invokestatic("java/lang/Double", "toString", "(D)Ljava/lang/String;");
+                mw.invokestatic(TYPE_JSONB_IO, "writeString", "([BILjava/lang/String;)I", true);
+            }
             mw.istore(OFFSET);
             mw.goto_(endFieldValue_);
             mw.visitLabel(numeric);
