@@ -2307,19 +2307,18 @@ public interface JSONB {
          */
         static int writeFloatString(byte[] bytes, int off, float value) {
             float magnitude = Math.abs(value);
-            boolean plainDecimal = magnitude >= 0.01F && magnitude < 10_000_000F;
-            double tenths = Math.rint(value * 10D);
-            double hundredths = Math.rint(value * 100D);
-            int end;
-            if (plainDecimal && (float) (tenths * 0.1D) == value) {
-                end = IOUtils.writeDecimal(bytes, off + 1, (int) tenths, 1);
-            } else if (plainDecimal && (float) (hundredths * 0.01D) == value) {
-                end = IOUtils.writeDecimal(bytes, off + 1, (int) hundredths, 2);
-            } else {
-                return writeString(bytes, off, Float.toString(value));
+            if (magnitude >= 0.001F && magnitude < 10_000_000F) {
+                for (int scale = 1; scale <= 10; scale++) {
+                    double power = DOUBLE_10_POW[scale];
+                    double unscaled = Math.rint(value * power);
+                    if ((float) (unscaled / power) == value) {
+                        int end = IOUtils.writeDecimal(bytes, off + 1, (int) unscaled, scale);
+                        bytes[off] = (byte) (BC_STR_ASCII_FIX_MIN + end - off - 1);
+                        return end;
+                    }
+                }
             }
-            bytes[off] = (byte) (BC_STR_ASCII_FIX_MIN + end - off - 1);
-            return end;
+            return writeString(bytes, off, Float.toString(value));
         }
 
         /**

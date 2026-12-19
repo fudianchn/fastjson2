@@ -287,7 +287,8 @@ public class Issue7734 {
     }
 
     @ParameterizedTest
-    @ValueSource(floats = {0F, -0F, 0.01F, -0.5F, 17495.12F, 1152855.25F, -1152855.75F, 1.234567F,
+    @ValueSource(floats = {0F, -0F, -0.000341F, 0.001F, 0.0010000002F, 0.01F, -0.5F, 1.234567F,
+            -15.000003F, 321.9876F, 17495.12F, 1152855.25F, -1152855.75F,
             9999999F, 10000000F, Float.MIN_VALUE, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
     public void jsonbFloatStringsMatchJdk(float value) {
         Plain bean = new Plain();
